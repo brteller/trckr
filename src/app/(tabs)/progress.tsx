@@ -3,14 +3,16 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { Bar, LineChart } from '@/components/charts';
 import { Button, Card, Divider, Field, ListItem, Row, Screen, SectionHeader, Segmented, Text, tap } from '@/components/ui';
 import { adherenceRate } from '@/lib/schedule';
 import { useNow } from '@/lib/useNow';
 import { useProGate } from '@/lib/usePro';
 import { DAY_MS, fmtWeight, formatDate, fromDisplayWeight, toDisplayWeight } from '@/lib/util';
+import { photoSource } from '@/lib/sync';
 import { useStore } from '@/store/useStore';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -124,7 +126,7 @@ export default function Progress() {
             <Row gap={space.sm}>
               {[first, last].map((p, i) => (
                 <View key={p.id} style={{ flex: 1, gap: 6 }}>
-                  <Image source={{ uri: p.uri }} style={styles.compare} contentFit="cover" />
+                  <Image source={photoSource(p)} style={styles.compare} contentFit="cover" />
                   <Text variant="caption" color={colors.textSecondary} center>
                     {i === 0 ? 'Start' : 'Latest'} · {formatDate(p.date)}
                   </Text>
@@ -155,12 +157,12 @@ export default function Progress() {
                 <Pressable
                   key={p.id}
                   onLongPress={() =>
-                    Alert.alert('Delete photo?', undefined, [
+                    showAlert('Delete photo?', undefined, [
                       { text: 'Cancel', style: 'cancel' },
                       { text: 'Delete', style: 'destructive', onPress: () => deletePhoto(p.id) },
                     ])
                   }>
-                  <Image source={{ uri: p.uri }} style={styles.thumb} contentFit="cover" />
+                  <Image source={photoSource(p)} style={styles.thumb} contentFit="cover" />
                   <Text variant="micro" color={colors.textTertiary} center style={{ marginTop: 4 }}>
                     {formatDate(p.date)}
                   </Text>
@@ -208,7 +210,7 @@ export default function Progress() {
                     title={fmtWeight(w.kg, unit)}
                     subtitle={formatDate(w.date, { weekday: 'short', month: 'short', day: 'numeric' })}
                     onPress={() =>
-                      Alert.alert('Delete entry?', undefined, [
+                      showAlert('Delete entry?', undefined, [
                         { text: 'Cancel', style: 'cancel' },
                         { text: 'Delete', style: 'destructive', onPress: () => deleteWeight(w.id) },
                       ])

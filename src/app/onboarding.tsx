@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { LIBRARY } from '@/data/library';
 import { requestNotificationPermission } from '@/lib/notifications';
 import { formatTime, fromDisplayWeight } from '@/lib/util';
 import type { Goal, WeightUnit } from '@/store/types';
+import { useAuth } from '@/store/useAuth';
 import { useStore } from '@/store/useStore';
 import { colors, gradients, radius, space } from '@/theme/tokens';
 
@@ -33,6 +34,8 @@ export default function Onboarding() {
   const updateProfile = useStore((s) => s.updateProfile);
   const addWeight = useStore((s) => s.addWeight);
   const completeOnboarding = useStore((s) => s.completeOnboarding);
+  const onboarded = useStore((s) => s.onboarded);
+  const accountName = useAuth((s) => s.user?.name);
 
   const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
@@ -44,6 +47,12 @@ export default function Onboarding() {
   const [time, setTime] = useState('08:00');
   const [agreed, setAgreed] = useState(false);
 
+  // Signing in to an existing account restores settings via sync, which marks onboarding done.
+  const finishing = useRef(false);
+  useEffect(() => {
+    if (onboarded && !finishing.current) router.replace('/');
+  }, [onboarded, router]);
+
   const idx = STEPS.indexOf(step);
   const next = () => setStep(STEPS[Math.min(STEPS.length - 1, idx + 1)]);
   const back = () => setStep(STEPS[Math.max(0, idx - 1)]);
@@ -53,9 +62,10 @@ export default function Onboarding() {
   const finish = () => {
     const w = parseFloat(weight);
     const g = parseFloat(goalWeight);
+    const finalName = name.trim() || accountName || '';
     updateProfile({
-      name: name.trim(),
-      handle: name.trim().toLowerCase().replace(/[^a-z0-9]/g, '') || 'trckr' + Math.floor(Math.random() * 9999),
+      name: finalName,
+      handle: finalName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'trckr' + Math.floor(Math.random() * 9999),
       goals,
       interests,
       weightUnit: unit,
@@ -64,6 +74,7 @@ export default function Onboarding() {
       acceptedDisclaimerAt: new Date().toISOString(),
     });
     if (w > 0) addWeight(fromDisplayWeight(w, unit));
+    finishing.current = true;
     completeOnboarding();
     router.replace('/');
     router.push({ pathname: '/paywall', params: { source: 'onboarding' } });
@@ -85,7 +96,7 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={styles.root}>
       {step === 'welcome' ? (
-        <Welcome onStart={next} />
+        <Welcome onStart={next} onSignIn={() => router.push({ pathname: '/auth/email', params: { mode: 'login' } })} />
       ) : (
         <>
           <Row style={styles.top}>
@@ -245,7 +256,7 @@ function OptionCard({ icon, title, body, selected, onPress }: { icon: IconName; 
   );
 }
 
-function Welcome({ onStart }: { onStart: () => void }) {
+function Welcome({ onStart, onSignIn }: { onStart: () => void; onSignIn: () => void }) {
   return (
     <LinearGradient colors={gradients.hero} style={{ flex: 1 }}>
       <View style={styles.welcome}>
@@ -272,7 +283,14 @@ function Welcome({ onStart }: { onStart: () => void }) {
             </Row>
           ))}
         </Animated.View>
-        <Button title="Get started" onPress={onStart} style={{ width: '100%' }} />
+        <View style={{ width: '100%', gap: space.md }}>
+          <Button title="Get started" onPress={onStart} style={{ width: '100%' }} />
+          <Pressable onPress={onSignIn} hitSlop={8} style={{ alignSelf: 'center', padding: space.sm }}>
+            <Text color={colors.textSecondary}>
+              Already have an account? <Text color={colors.accent}>Sign in</Text>
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </LinearGradient>
   );

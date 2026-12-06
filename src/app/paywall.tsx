@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showAlert } from '@/components/Dialog';
 import { LogoMark } from '@/components/brand';
 import { Badge, Button, Row, Text, tap, type IconName } from '@/components/ui';
 import { LEGAL } from '@/lib/crossPromo';
@@ -67,12 +68,12 @@ export default function Paywall() {
       if (ok) {
         setPro(true);
         tap('success');
-        if (previewMode) Alert.alert('Preview mode', 'Pro unlocked locally. Real purchases run in a store build with RevenueCat keys set.');
+        if (previewMode) showAlert('Preview mode', 'Pro unlocked locally. Real purchases run in a store build with RevenueCat keys set.');
         if (router.canGoBack()) router.back();
         else router.replace('/');
       }
     } catch (e) {
-      Alert.alert('Purchase failed', e instanceof Error ? e.message : 'Please try again.');
+      showAlert('Purchase failed', e instanceof Error ? e.message : 'Please try again.');
     } finally {
       setBusy(false);
     }
@@ -85,7 +86,7 @@ export default function Paywall() {
       if (ok) {
         setPro(true);
         router.back();
-      } else Alert.alert('Nothing to restore', 'We couldn’t find an active Trckr Pro subscription for this account.');
+      } else showAlert('Nothing to restore', 'We couldn’t find an active Trckr Pro subscription for this account.');
     } finally {
       setBusy(false);
     }

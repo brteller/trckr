@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { uid } from '@/lib/util';
+import { isUuid, uid } from '@/lib/util';
 import type { CheckIn, DoseLog, Profile, ProgressPhoto, Protocol, Supply, WaistEntry, WeightEntry } from '@/store/types';
 
 type State = {
@@ -18,7 +18,14 @@ type State = {
   waists: WaistEntry[];
   photos: ProgressPhoto[];
   checkIns: CheckIn[];
+  /** Stable id for the synced settings record. */
+  settingsId: string;
+  /** Pending cloud changes, keyed by record id. */
+  syncQueue: Record<string, QueuedChange>;
+  syncCursor: string | null;
 };
+
+export type QueuedChange = { type: string; updatedAt: string; deleted?: boolean };
 
 type Actions = {
   setHydrated: () => void;
@@ -64,6 +71,9 @@ const initial: Omit<State, 'hydrated'> = {
   waists: [],
   photos: [],
   checkIns: [],
+  settingsId: uid(),
+  syncQueue: {},
+  syncCursor: null,
 };
 
 export const useStore = create<State & Actions>()(
@@ -150,16 +160,40 @@ export const useStore = create<State & Actions>()(
       addPhoto: (uri) => set((s) => ({ photos: [...s.photos, { id: uid(), date: new Date().toISOString(), uri }] })),
       deletePhoto: (id) => set((s) => ({ photos: s.photos.filter((p) => p.id !== id) })),
       addCheckIn: (c) => set((s) => ({ checkIns: [{ ...c, id: uid(), date: new Date().toISOString() }, ...s.checkIns] })),
-      resetAll: () => set({ ...initial, hydrated: true, profile: { ...initialProfile } }),
+      resetAll: () => set({ ...initial, hydrated: true, profile: { ...initialProfile }, settingsId: uid(), syncQueue: {}, syncCursor: null }),
     }),
     {
       name: 'trckr-v1',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ hydrated: _h, ...rest }) => rest,
       onRehydrateStorage: () => (state) => state?.setHydrated(),
-      version: 1,
+      version: 2,
+      migrate: (persisted, from) => (from < 2 ? migrateToUuids(persisted as State) : persisted) as State & Actions,
     },
   ),
 );
 
 export const useWeightUnit = () => useStore((s) => s.profile.weightUnit);
+
+/** v1 used short random ids; cloud sync needs UUIDs. Remaps every id and reference. */
+function migrateToUuids(s: State): State {
+  const map = new Map<string, string>();
+  const fix = (id: string) => {
+    if (isUuid(id)) return id;
+    if (!map.has(id)) map.set(id, uid());
+    return map.get(id)!;
+  };
+  return {
+    ...s,
+    protocols: (s.protocols ?? []).map((p) => ({ ...p, id: fix(p.id) })),
+    logs: (s.logs ?? []).map((l) => ({ ...l, id: fix(l.id), protocolId: fix(l.protocolId) })),
+    supplies: (s.supplies ?? []).map((x) => ({ ...x, id: fix(x.id), protocolId: fix(x.protocolId) })),
+    weights: (s.weights ?? []).map((w) => ({ ...w, id: fix(w.id) })),
+    waists: (s.waists ?? []).map((w) => ({ ...w, id: fix(w.id) })),
+    photos: (s.photos ?? []).map((p) => ({ ...p, id: fix(p.id) })),
+    checkIns: (s.checkIns ?? []).map((c) => ({ ...c, id: fix(c.id) })),
+    settingsId: s.settingsId ?? uid(),
+    syncQueue: {},
+    syncCursor: null,
+  };
+}

@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { Bar } from '@/components/charts';
 import { Button, Card, Chip, EmptyState, Field, Row, Screen, SectionHeader, Text, tap } from '@/components/ui';
 import { fmtNumber, formatDate } from '@/lib/util';
@@ -98,7 +99,7 @@ export default function SupplyScreen() {
                 title="Remove"
                 variant="danger"
                 onPress={() =>
-                  Alert.alert('Remove supply?', undefined, [
+                  showAlert('Remove supply?', undefined, [
                     { text: 'Cancel', style: 'cancel' },
                     { text: 'Remove', style: 'destructive', onPress: () => remove(editing.id) },
                   ])

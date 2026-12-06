@@ -52,7 +52,8 @@ export type Supply = {
 
 export type WeightEntry = { id: string; date: string; kg: number };
 export type WaistEntry = { id: string; date: string; cm: number };
-export type ProgressPhoto = { id: string; date: string; uri: string };
+/** uri is local to the device that took it; remotePath is the private copy on the Trckr server. */
+export type ProgressPhoto = { id: string; date: string; uri: string; remotePath?: string };
 export type CheckIn = { id: string; date: string; mood: number; energy: number; sideEffects: string[]; note?: string };
 
 export type Goal = 'lose_weight' | 'recovery' | 'longevity' | 'performance' | 'track_rx';

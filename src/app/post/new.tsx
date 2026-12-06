@@ -3,8 +3,9 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { PostCard } from '@/components/PostCard';
 import { Button, Card, Chip, Field, Row, Screen, SectionHeader, Text } from '@/components/ui';
 import { createPost, type FeedPost } from '@/lib/feed';
@@ -12,7 +13,7 @@ import { moderateText } from '@/lib/moderation';
 import { adherenceStreak } from '@/lib/schedule';
 import { useMe } from '@/lib/useMe';
 import { useNow } from '@/lib/useNow';
-import { useProGate } from '@/lib/usePro';
+import { useRequireAccount } from '@/lib/useRequireAccount';
 import { DAY_MS, fmtWeight } from '@/lib/util';
 import { useStore } from '@/store/useStore';
 import { colors, radius, space } from '@/theme/tokens';
@@ -20,7 +21,7 @@ import { colors, radius, space } from '@/theme/tokens';
 export default function NewPost() {
   const router = useRouter();
   const me = useMe();
-  const gate = useProGate();
+  const requireAccount = useRequireAccount();
   const profile = useStore((s) => s.profile);
   const weights = useStore((s) => s.weights);
   const protocols = useStore((s) => s.protocols);
@@ -81,24 +82,24 @@ export default function NewPost() {
   };
 
   const post = async () => {
-    if (!gate('post')) return;
+    if (!requireAccount()) return;
     const check = moderateText(caption);
     if (!check.ok) {
-      Alert.alert('Can’t post this', check.reason);
+      showAlert('Can’t post this', check.reason);
       return;
     }
     if (!agreed) {
-      Alert.alert('Community rules', 'Please agree to the community rules to post.');
+      showAlert('Community rules', 'Please agree to the community rules to post.');
       return;
     }
     setBusy(true);
     try {
       if (!profile.acceptedCommunityTermsAt) updateProfile({ acceptedCommunityTermsAt: new Date().toISOString() });
       const { id: _id, author: _a, createdAt: _c, likes: _l, comments: _cm, likedByMe: _lb, ...rest } = draft;
-      await createPost(rest, me);
+      await createPost(rest);
       router.back();
     } catch (e) {
-      Alert.alert('Couldn’t post', e instanceof Error ? e.message : 'Try again.');
+      showAlert('Couldn’t post', e instanceof Error ? e.message : 'Try again.');
     } finally {
       setBusy(false);
     }

@@ -10,6 +10,7 @@ import { Badge, Card, EmptyState, Row, Screen, SectionHeader, Text, tap, type Ic
 import { getCompound } from '@/data/library';
 import { adherenceStreak, nextDose, todayItems } from '@/lib/schedule';
 import { fmtNumber, fmtWeight, formatDate, formatTime, relativeDay } from '@/lib/util';
+import { useRequireAccount } from '@/lib/useRequireAccount';
 import { useStore } from '@/store/useStore';
 import { colors, gradients, radius, space } from '@/theme/tokens';
 
@@ -21,6 +22,7 @@ function greeting() {
 }
 
 export default function Today() {
+  const requireAccount = useRequireAccount();
   const router = useRouter();
   const profile = useStore((s) => s.profile);
   const protocols = useStore((s) => s.protocols);
@@ -106,7 +108,7 @@ export default function Today() {
       <Row gap={space.sm}>
         <QuickAction icon="scale" label="Weight" onPress={() => router.push('/progress')} />
         <QuickAction icon="happy" label="Check-in" onPress={() => router.push('/check-in')} />
-        <QuickAction icon="share-social" label="Share" onPress={() => router.push('/post/new')} />
+        <QuickAction icon="share-social" label="Share" onPress={() => requireAccount() && router.push('/post/new')} />
         <QuickAction icon="book" label="Library" onPress={() => router.push('/library')} />
       </Row>
 
@@ -137,6 +139,9 @@ export default function Today() {
                 </View>
                 <Pressable
                   hitSlop={8}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: Boolean(taken) }}
+                  accessibilityLabel={taken ? `Undo ${p.name} dose` : `Log ${p.name} dose`}
                   onPress={() => {
                     if (taken) {
                       tap();

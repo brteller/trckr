@@ -4,8 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DialogHost } from '@/components/Dialog';
 import { syncReminders } from '@/lib/notifications';
 import { checkPro, initPurchases } from '@/lib/purchases';
+import { startSync } from '@/lib/sync';
+import { useAuth } from '@/store/useAuth';
 import { useStore } from '@/store/useStore';
 import { colors } from '@/theme/tokens';
 
@@ -17,7 +20,9 @@ const theme = {
 };
 
 export default function RootLayout() {
-  const hydrated = useStore((s) => s.hydrated);
+  const storeHydrated = useStore((s) => s.hydrated);
+  const authReady = useAuth((s) => s.ready);
+  const hydrated = storeHydrated && authReady;
   const onboarded = useStore((s) => s.onboarded);
   const protocols = useStore((s) => s.protocols);
   const remindersEnabled = useStore((s) => s.profile.remindersEnabled);
@@ -25,8 +30,13 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
+    useAuth.getState().init();
+  }, []);
+
+  useEffect(() => {
     if (!hydrated) return;
     SplashScreen.hideAsync();
+    startSync();
     initPurchases()
       .then(checkPro)
       .then((pro) => {
@@ -39,7 +49,8 @@ export default function RootLayout() {
     if (!hydrated) return;
     const inOnboarding = segments[0] === 'onboarding';
     const inPaywall = segments[0] === 'paywall';
-    if (!onboarded && !inOnboarding && !inPaywall) router.replace('/onboarding');
+    const inAuth = segments[0] === 'auth' || segments[0] === 'legal';
+    if (!onboarded && !inOnboarding && !inPaywall && !inAuth) router.replace('/onboarding');
   }, [hydrated, onboarded, segments, router]);
 
   useEffect(() => {
@@ -71,8 +82,15 @@ export default function RootLayout() {
           <Stack.Screen name="library/[id]" options={{ title: '' }} />
           <Stack.Screen name="post/new" options={{ title: 'Share progress', presentation: 'modal' }} />
           <Stack.Screen name="post/[id]" options={{ title: 'Post' }} />
+          <Stack.Screen name="auth/index" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="auth/email" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="account" options={{ title: 'Account' }} />
+          <Stack.Screen name="user/[id]" options={{ title: '' }} />
+          <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+          <Stack.Screen name="blocked" options={{ title: 'Blocked accounts' }} />
           <Stack.Screen name="check-in" options={{ title: 'Check-in', presentation: 'formSheet', sheetAllowedDetents: [0.8, 1], sheetGrabberVisible: true }} />
         </Stack>
+        <DialogHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

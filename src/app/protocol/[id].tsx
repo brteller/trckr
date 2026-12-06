@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { Bar, LineChart } from '@/components/charts';
 import { Badge, Button, Card, Divider, IconButton, ListItem, Row, Screen, SectionHeader, Text } from '@/components/ui';
 import { getCompound } from '@/data/library';
@@ -43,7 +44,7 @@ export default function ProtocolDetail() {
   const lastSite = logs.find((l) => l.site)?.site;
 
   const confirmDelete = () =>
-    Alert.alert('Delete protocol?', 'This removes the protocol, its dose history and supply.', [
+    showAlert('Delete protocol?', 'This removes the protocol, its dose history and supply.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -167,7 +168,7 @@ export default function ProtocolDetail() {
                   title={`${fmtNumber(l.dose)} ${l.unit}${l.site ? ` · ${l.site}` : ''}`}
                   subtitle={`${formatDate(l.takenAt, { weekday: 'short', month: 'short', day: 'numeric' })} · ${new Date(l.takenAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${l.note ? ` · ${l.note}` : ''}`}
                   onPress={() =>
-                    Alert.alert('Dose', undefined, [
+                    showAlert('Dose', undefined, [
                       { text: 'Edit', onPress: () => router.push({ pathname: '/log-dose', params: { protocolId: protocol.id, logId: l.id } }) },
                       { text: 'Delete', style: 'destructive', onPress: () => deleteLog(l.id) },
                       { text: 'Cancel', style: 'cancel' },

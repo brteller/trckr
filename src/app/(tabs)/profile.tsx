@@ -1,14 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { Avatar } from '@/components/PostCard';
 import { Badge, Card, Divider, ListItem, Row, Screen, SectionHeader, Segmented, Text } from '@/components/ui';
 import { LEGAL, SIBLING_APPS } from '@/lib/crossPromo';
 import { requestNotificationPermission } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
+import { useSyncStatus } from '@/lib/sync';
+import { timeAgo } from '@/lib/util';
 import type { WeightUnit } from '@/store/types';
+import { useAuth } from '@/store/useAuth';
 import { useStore } from '@/store/useStore';
 import { colors, gradients, radius, space } from '@/theme/tokens';
 
@@ -22,24 +26,45 @@ export default function Profile() {
   const setPro = useStore((s) => s.setPro);
   const resetAll = useStore((s) => s.resetAll);
 
+  const user = useAuth((s) => s.user);
+  const sync = useSyncStatus();
+
   const deleteEverything = () =>
-    Alert.alert('Delete all data?', 'This permanently deletes your protocols, logs, photos and account data on this device. This can’t be undone.', [
+    user
+      ? router.push('/account')
+      : showAlert('Delete all data?', 'This permanently deletes your protocols, logs, photos and account data on this device. This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => resetAll() },
     ]);
 
   return (
     <Screen>
-      <Row>
-        <Avatar name={profile.name || 'T'} color={colors.accent} size={56} />
+      <Pressable onPress={() => router.push(user ? '/account' : '/auth')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Avatar name={user?.name || profile.name || 'T'} color={user?.color ?? colors.accent} uri={user?.avatarUrl} size={56} />
         <View style={{ flex: 1 }}>
-          <Text variant="heading">{profile.name || 'Your profile'}</Text>
+          <Text variant="heading">{user?.name || profile.name || 'Your profile'}</Text>
           <Text variant="caption" color={colors.textSecondary}>
-            @{profile.handle || 'you'} · {protocolCount} protocols · {logCount} doses logged
+            {user ? `@${user.handle} · ` : ''}
+            {protocolCount} protocols · {logCount} doses logged
           </Text>
         </View>
-        {isPro ? <Badge label="Pro" /> : null}
-      </Row>
+        {isPro ? <Badge label="Pro" /> : <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />}
+      </Pressable>
+
+      {user ? (
+        <Card onPress={() => router.push('/account')}>
+          <ListItem
+            icon={sync.status === 'error' || sync.status === 'offline' ? 'cloud-offline' : 'cloud-done'}
+            iconColor={sync.status === 'error' ? colors.amber : colors.accent}
+            title="Account and sync"
+            subtitle={sync.status === 'syncing' ? 'Syncing…' : sync.lastSyncedAt ? `Backed up ${timeAgo(sync.lastSyncedAt)}` : (user.email ?? 'Signed in')}
+          />
+        </Card>
+      ) : (
+        <Card onPress={() => router.push('/auth')}>
+          <ListItem icon="cloud-upload" title="Back up your data" subtitle="Create a free account to sync across phone and web" />
+        </Card>
+      )}
 
       {!isPro ? (
         <Card onPress={() => router.push({ pathname: '/paywall', params: { source: 'profile' } })} style={{ padding: 0, overflow: 'hidden' }}>
@@ -112,13 +137,13 @@ export default function Profile() {
             onPress={async () => {
               const ok = await restore().catch(() => false);
               if (ok) setPro(true);
-              Alert.alert(ok ? 'Restored' : 'Nothing to restore', ok ? 'Trckr Pro is active.' : 'No active subscription found.');
+              showAlert(ok ? 'Restored' : 'Nothing to restore', ok ? 'Trckr Pro is active.' : 'No active subscription found.');
             }}
           />
           <ListItem icon="mail" title="Contact support" onPress={() => Linking.openURL(LEGAL.support)} />
           <ListItem icon="document-text" title="Terms of use" onPress={() => Linking.openURL(LEGAL.terms)} />
           <ListItem icon="shield-checkmark" title="Privacy policy" onPress={() => Linking.openURL(LEGAL.privacy)} />
-          <ListItem icon="trash" iconColor={colors.danger} title="Delete account and data" onPress={deleteEverything} />
+          <ListItem icon="trash" iconColor={colors.danger} title={user ? 'Delete account' : 'Delete all data'} onPress={deleteEverything} />
         </Card>
       </View>
 

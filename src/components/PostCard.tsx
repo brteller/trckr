@@ -1,16 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { showAlert } from '@/components/Dialog';
 import { Badge, Row, Text, tap } from '@/components/ui';
 import { getCompound } from '@/data/library';
-import { blockUser, deletePost, reportPost, type FeedPost } from '@/lib/feed';
+import { blockUser, deletePost, reportPost, SignInRequired, type FeedPost } from '@/lib/feed';
 import { fmtWeight, timeAgo } from '@/lib/util';
 import type { WeightUnit } from '@/store/types';
 import { colors, radius, space } from '@/theme/tokens';
 
-export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+export function Avatar({ name, color, size = 40, uri }: { name: string; color: string; size?: number; uri?: string | null }) {
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surfaceAlt }} contentFit="cover" />;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color + '33', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: color + '66' }}>
       <Text variant="bodyStrong" color={color} style={{ fontSize: size * 0.4 }}>
@@ -26,6 +28,7 @@ export function PostCard({
   isMine,
   onLike,
   onOpen,
+  onAuthor,
   onChanged,
 }: {
   post: FeedPost;
@@ -33,35 +36,45 @@ export function PostCard({
   isMine: boolean;
   onLike: () => void;
   onOpen?: () => void;
+  onAuthor?: () => void;
   onChanged: () => void;
 }) {
+  const run = (fn: () => Promise<unknown>, success?: string) => () =>
+    fn()
+      .then(() => {
+        if (success) showAlert(success);
+        onChanged();
+      })
+      .catch((e) => showAlert(e instanceof SignInRequired ? 'Create an account' : 'Couldn’t do that', e instanceof Error ? e.message : undefined));
+
   const more = () => {
     if (isMine) {
-      Alert.alert('Your post', undefined, [
-        { text: 'Delete post', style: 'destructive', onPress: () => deletePost(post.id).then(onChanged) },
+      showAlert('Your post', undefined, [
+        { text: 'Delete post', style: 'destructive', onPress: run(() => deletePost(post.id)) },
         { text: 'Cancel', style: 'cancel' },
       ]);
       return;
     }
-    Alert.alert(`@${post.author.handle}`, undefined, [
+    showAlert(`@${post.author.handle}`, undefined, [
       {
         text: 'Report post',
         onPress: () =>
-          Alert.alert('Why are you reporting this?', undefined, [
-            { text: 'Selling or sourcing', onPress: () => reportPost(post.id, 'selling').then(onChanged) },
-            { text: 'Nudity or sexual content', onPress: () => reportPost(post.id, 'nudity').then(onChanged) },
-            { text: 'Harassment or hate', onPress: () => reportPost(post.id, 'harassment').then(onChanged) },
-            { text: 'Dangerous medical claims', onPress: () => reportPost(post.id, 'medical').then(onChanged) },
+          showAlert('Why are you reporting this?', undefined, [
+            { text: 'Selling or sourcing', onPress: run(() => reportPost(post.id, 'selling'), 'Thanks for reporting. Our team will review it.') },
+            { text: 'Nudity or sexual content', onPress: run(() => reportPost(post.id, 'nudity'), 'Thanks for reporting. Our team will review it.') },
+            { text: 'Harassment or hate', onPress: run(() => reportPost(post.id, 'harassment'), 'Thanks for reporting. Our team will review it.') },
+            { text: 'Dangerous medical claims', onPress: run(() => reportPost(post.id, 'medical'), 'Thanks for reporting. Our team will review it.') },
+            { text: 'Spam', onPress: run(() => reportPost(post.id, 'spam'), 'Thanks for reporting. Our team will review it.') },
             { text: 'Cancel', style: 'cancel' },
           ]),
       },
-      { text: `Block @${post.author.handle}`, style: 'destructive', onPress: () => blockUser(post.author.id).then(onChanged) },
+      { text: `Block @${post.author.handle}`, style: 'destructive', onPress: run(() => blockUser(post.author.id), `You won’t see @${post.author.handle} anymore.`) },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
 
   const stats: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string }[] = [];
-  if (post.weightChangeKg !== undefined) stats.push({ icon: 'trending-down', label: `${post.weightChangeKg < 0 ? '−' : '+'}${fmtWeight(Math.abs(post.weightChangeKg), unit)}`, color: colors.accent });
+  if (post.weightChangeKg != null) stats.push({ icon: 'trending-down', label: `${post.weightChangeKg < 0 ? '−' : '+'}${fmtWeight(Math.abs(post.weightChangeKg), unit)}`, color: colors.accent });
   if (post.weeks) stats.push({ icon: 'calendar', label: `${post.weeks} wk`, color: colors.violet });
   if (post.streak) stats.push({ icon: 'flame', label: `${post.streak}-day streak`, color: colors.amber });
 
@@ -69,14 +82,16 @@ export function PostCard({
     <Pressable onPress={onOpen} disabled={!onOpen}>
       <LinearGradient colors={['#15181F', '#111318']} style={styles.card}>
         <Row>
-          <Avatar name={post.author.name} color={post.author.color} />
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">{post.author.name}</Text>
-            <Text variant="caption" color={colors.textTertiary}>
-              @{post.author.handle} · {timeAgo(post.createdAt)}
-            </Text>
-          </View>
-          <Pressable onPress={more} hitSlop={10}>
+          <Pressable onPress={onAuthor} disabled={!onAuthor} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Avatar name={post.author.name} color={post.author.color} uri={post.author.avatarUrl} />
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong">{post.author.name}</Text>
+              <Text variant="caption" color={colors.textTertiary}>
+                @{post.author.handle} · {timeAgo(post.createdAt)}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable onPress={more} hitSlop={10} accessibilityLabel="Post options">
             <Ionicons name="ellipsis-horizontal" size={20} color={colors.textTertiary} />
           </Pressable>
         </Row>

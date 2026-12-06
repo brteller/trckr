@@ -198,7 +198,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-export function Field({ label, hint, ...props }: TextInputProps & { label?: string; hint?: string }) {
+export function Field({ label, hint, error, ...props }: TextInputProps & { label?: string; hint?: string; error?: string }) {
   return (
     <View style={{ gap: space.sm }}>
       {label ? (
@@ -206,8 +206,12 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
           {label}
         </Text>
       ) : null}
-      <TextInput placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} {...props} style={[styles.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, props.style]} />
-      {hint ? (
+      <TextInput placeholderTextColor={colors.textTertiary} selectionColor={colors.accent} {...props} style={[styles.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, error && { borderColor: colors.danger }, props.style]} />
+      {error ? (
+        <Text variant="caption" color={colors.danger}>
+          {error}
+        </Text>
+      ) : hint ? (
         <Text variant="caption" color={colors.textTertiary}>
           {hint}
         </Text>
