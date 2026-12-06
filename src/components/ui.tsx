@@ -268,7 +268,7 @@ export function ListItem({
 export function EmptyState({ icon, title, body, action, onAction }: { icon: IconName; title: string; body: string; action?: string; onAction?: () => void }) {
   return (
     <Card style={{ alignItems: 'center', paddingVertical: space.xxxl, gap: space.md }}>
-      <View style={styles.emptyIcon}>
+      <View className="h-14 w-14 items-center justify-center rounded-[18px] bg-accent-dim">
         <Ionicons name={icon} size={26} color={colors.accent} />
       </View>
       <Text variant="heading" center>
@@ -283,7 +283,7 @@ export function EmptyState({ icon, title, body, action, onAction }: { icon: Icon
 }
 
 export function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />;
+  return <View className="h-px bg-line" />;
 }
 
 export function Segmented<T extends string>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
@@ -329,7 +329,6 @@ const styles = StyleSheet.create({
   input: { ...type.body, color: colors.text, backgroundColor: colors.surfaceAlt, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.lg, paddingVertical: 14 },
   listItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.xs, borderRadius: radius.md },
   listIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  emptyIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.accentDim, alignItems: 'center', justifyContent: 'center' },
   segmented: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: colors.border },
   segment: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.pill },
   segmentActive: { backgroundColor: colors.elevated },
