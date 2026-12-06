@@ -1,18 +1,26 @@
 {
   "expo": {
-    "name": "trckr",
+    "name": "Trckr",
     "slug": "trckr",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "trckr",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#08090C",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "app.trckr.ios",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Trckr uses your photos so you can add progress photos and share milestones.",
+        "NSCameraUsageDescription": "Trckr uses the camera so you can take progress photos.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "app.trckr.android",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#6EF2C0",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -20,7 +28,7 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,9 +36,21 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#08090C",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6EF2C0"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Trckr uses your photos so you can add progress photos and share milestones."
         }
       ]
     ],
